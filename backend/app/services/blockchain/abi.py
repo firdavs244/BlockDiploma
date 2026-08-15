@@ -1,0 +1,112 @@
+"""Contract ABI for DiplomaRegistry."""
+
+DIPLOMA_REGISTRY_ABI = [
+    {
+        "inputs": [{"internalType": "bytes32", "name": "diplomaHash", "type": "bytes32"},
+                   {"internalType": "string", "name": "ipfsHash", "type": "string"}],
+        "name": "issueDiploma",
+        "outputs": [],
+        "stateMutability": "nonpayable",
+        "type": "function",
+    },
+    {
+        "inputs": [{"internalType": "bytes32", "name": "diplomaHash", "type": "bytes32"},
+                   {"internalType": "string", "name": "reason", "type": "string"}],
+        "name": "revokeDiploma",
+        "outputs": [],
+        "stateMutability": "nonpayable",
+        "type": "function",
+    },
+    {
+        "inputs": [{"internalType": "bytes32", "name": "diplomaHash", "type": "bytes32"},
+                   {"internalType": "string", "name": "newIpfsHash", "type": "string"}],
+        "name": "updateDiploma",
+        "outputs": [],
+        "stateMutability": "nonpayable",
+        "type": "function",
+    },
+    {
+        "inputs": [{"internalType": "bytes32", "name": "diplomaHash", "type": "bytes32"}],
+        "name": "verifyDiploma",
+        "outputs": [
+            {"internalType": "bool", "name": "exists", "type": "bool"},
+            {"internalType": "bool", "name": "isRevoked", "type": "bool"},
+            {"internalType": "uint256", "name": "version", "type": "uint256"},
+            {"internalType": "string", "name": "ipfsHash", "type": "string"},
+            {"internalType": "address", "name": "issuedBy", "type": "address"},
+            {"internalType": "uint256", "name": "issuedAt", "type": "uint256"},
+        ],
+        "stateMutability": "view",
+        "type": "function",
+    },
+    {
+        "inputs": [{"internalType": "bytes32", "name": "diplomaHash", "type": "bytes32"}],
+        "name": "diplomaExists",
+        "outputs": [{"internalType": "bool", "name": "", "type": "bool"}],
+        "stateMutability": "view",
+        "type": "function",
+    },
+    {
+        "inputs": [{"internalType": "address", "name": "wallet", "type": "address"},
+                   {"internalType": "string", "name": "name", "type": "string"}],
+        "name": "registerUniversity",
+        "outputs": [],
+        "stateMutability": "nonpayable",
+        "type": "function",
+    },
+    {
+        "inputs": [{"internalType": "address", "name": "wallet", "type": "address"}],
+        "name": "deactivateUniversity",
+        "outputs": [],
+        "stateMutability": "nonpayable",
+        "type": "function",
+    },
+    {
+        "inputs": [{"internalType": "address", "name": "wallet", "type": "address"}],
+        "name": "reactivateUniversity",
+        "outputs": [],
+        "stateMutability": "nonpayable",
+        "type": "function",
+    },
+    {
+        "inputs": [{"internalType": "address", "name": "wallet", "type": "address"}],
+        "name": "getUniversity",
+        "outputs": [
+            {
+                "components": [
+                    {"internalType": "bool", "name": "isRegistered", "type": "bool"},
+                    {"internalType": "bool", "name": "isActive", "type": "bool"},
+                    {"internalType": "string", "name": "name", "type": "string"},
+                    {"internalType": "uint256", "name": "registeredAt", "type": "uint256"},
+                    {"internalType": "uint256", "name": "diplomaCount", "type": "uint256"},
+                ],
+                "internalType": "struct DiplomaRegistry.UniversityRecord",
+                "name": "",
+                "type": "tuple",
+            }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+    },
+    {
+        "inputs": [],
+        "name": "getTotalDiplomas",
+        "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
+        "stateMutability": "view",
+        "type": "function",
+    },
+    {
+        "inputs": [],
+        "name": "getTotalUniversities",
+        "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
+        "stateMutability": "view",
+        "type": "function",
+    },
+    {
+        "inputs": [],
+        "name": "getTotalRevoked",
+        "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
+        "stateMutability": "view",
+        "type": "function",
+    },
+]

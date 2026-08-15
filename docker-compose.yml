@@ -1,0 +1,137 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-blockdiploma}
+      POSTGRES_USER: ${POSTGRES_USER:-blockdiploma}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-blockdiploma_secret_2025}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-blockdiploma} -d ${POSTGRES_DB:-blockdiploma}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - blockdiploma-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - blockdiploma-network
+
+  blockchain:
+    build:
+      context: ./contracts
+      dockerfile: Dockerfile
+    ports:
+      - "8545:8545"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"const http=require('http');const r=http.request({hostname:'localhost',port:8545,method:'POST',headers:{'Content-Type':'application/json'}},res=>{process.exit(res.statusCode===200?0:1)});r.write(JSON.stringify({jsonrpc:'2.0',method:'eth_blockNumber',params:[],id:1}));r.end();r.on('error',()=>process.exit(1))\""]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+      start_period: 15s
+    networks:
+      - blockdiploma-network
+
+  deployer:
+    build:
+      context: ./contracts
+    command: >
+      sh -c "
+        echo 'Waiting for blockchain node...' &&
+        npx hardhat compile &&
+        npx hardhat run scripts/deploy.ts --network localhost &&
+        echo 'Deployment complete!'
+      "
+    depends_on:
+      blockchain:
+        condition: service_healthy
+    environment:
+      - BLOCKCHAIN_RPC_URL=http://blockchain:8545
+    volumes:
+      - contract-deployments:/app/deployments
+    networks:
+      - blockdiploma-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      deployer:
+        condition: service_completed_successfully
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/tests:/app/tests
+      - ./scripts:/app/scripts:ro
+      - contract-deployments:/app/deployments:ro
+    command: >
+      sh -c "
+        echo 'Running migrations...' &&
+        alembic upgrade head &&
+        echo 'Starting server...' &&
+        uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      "
+    env_file:
+      - .env
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - blockdiploma-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend/src:/app/src
+      - /app/node_modules
+    command: npm run dev -- --host 0.0.0.0
+    depends_on:
+      - backend
+    networks:
+      - blockdiploma-network
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+      - frontend
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - blockdiploma-network
+
+volumes:
+  postgres_data:
+  contract-deployments:
+
+networks:
+  blockdiploma-network:
+    driver: bridge
